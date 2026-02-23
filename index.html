@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>Recipe Scaler</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      background: #f2f2f7;
+      color: #000;
+      padding: 16px;
+      line-height: 1.4;
+    }
+    
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+    
+    .subtitle {
+      font-size: 15px;
+      color: #8e8e93;
+      margin-bottom: 20px;
+    }
+    
+    .input-section {
+      background: #fff;
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    
+    .input-row {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    
+    .input-row:last-child {
+      margin-bottom: 0;
+    }
+    
+    label {
+      display: block;
+      font-size: 13px;
+      color: #8e8e93;
+      margin-bottom: 6px;
+    }
+    
+    input {
+      width: 100%;
+      font-size: 17px;
+      padding: 10px 12px;
+      border: 1px solid #d1d1d6;
+      border-radius: 8px;
+      background: #fff;
+    }
+    
+    input:focus {
+      outline: none;
+      border-color: #007aff;
+    }
+    
+    .scale {
+      text-align: center;
+      padding: 12px;
+      background: #e5e5ea;
+      border-radius: 8px;
+      margin-top: 12px;
+    }
+    
+    .scale-value {
+      font-size: 22px;
+      font-weight: 600;
+      color: #007aff;
+    }
+    
+    .item {
+      background: #fff;
+      border-radius: 10px;
+      padding: 14px 16px;
+      margin-bottom: 8px;
+    }
+    
+    .item-name {
+      font-size: 15px;
+      font-weight: 500;
+      margin-bottom: 8px;
+    }
+    
+    .amounts {
+      display: flex;
+      justify-content: space-between;
+      font-size: 15px;
+      color: #8e8e93;
+    }
+    
+    .target-amount {
+      font-weight: 600;
+      color: #007aff;
+    }
+  </style>
+</head>
+<body>
+
+<h1>Recipe Scaler</h1>
+<p class="subtitle">Change target volume to scale recipe</p>
+
+<div class="input-section">
+  <div class="input-row">
+    <div style="flex:1">
+      <label>Base (mL)</label>
+      <input id="base" type="number" inputmode="decimal" value="1000" />
+    </div>
+    <div style="flex:1">
+      <label>Target (mL)</label>
+      <input id="target" type="number" inputmode="decimal" value="300" />
+    </div>
+  </div>
+  <div class="scale">
+    <div class="scale-value" id="scale">0.3×</div>
+  </div>
+</div>
+
+<div id="list"></div>
+
+<script>
+const recipe = [
+  { name: "Trisodium citrate dihydrate", amt: 2.5, unit: "g" },
+  { name: "Potassium dihydrogen phosphate", amt: 5.0, unit: "g" },
+  { name: "Ammonium nitrate", amt: 2.0, unit: "g" },
+  { name: "Magnesium sulphate heptahydrate", amt: 0.2, unit: "g" },
+  { name: "Calcium chloride dihydrate", amt: 0.1, unit: "g" },
+  { name: "Trace element solution", amt: 100, unit: "μL" },
+  { name: "Biotin solution (0.22μm filtered)", amt: 1000, unit: "μL" }
+];
+
+function fmt(val) {
+  return val.toFixed(val >= 1 ? 2 : val >= 0.01 ? 3 : 4).replace(/\.?0+$/, "");
+}
+
+function convert(val, unit) {
+  if (unit === "g" && val < 0.01) return { val: fmt(val * 1000), unit: "mg" };
+  if (unit === "μL" && val >= 1000) return { val: fmt(val / 1000), unit: "mL" };
+  return { val: fmt(val), unit };
+}
+
+function render() {
+  const base = Number(document.getElementById("base").value);
+  const target = Number(document.getElementById("target").value);
+  const scale = base > 0 ? target / base : 0;
+  
+  document.getElementById("scale").textContent = scale.toFixed(2) + "×";
+  
+  document.getElementById("list").innerHTML = recipe.map(r => {
+    const need = convert(r.amt * scale, r.unit);
+    const base = convert(r.amt, r.unit);
+    return `
+      <div class="item">
+        <div class="item-name">${r.name}</div>
+        <div class="amounts">
+          <span>${base.val} ${base.unit}</span>
+          <span class="target-amount">${need.val} ${need.unit}</span>
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+document.getElementById("base").addEventListener("input", render);
+document.getElementById("target").addEventListener("input", render);
+render();
+</script>
+
+</body>
+</html>
